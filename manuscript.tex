@@ -1,0 +1,1021 @@
+%% ============================================================================
+%% Manuscript for submission to the American Journal of Respiratory and
+%% Critical Care Medicine (American Thoracic Society), Original Research.
+%%
+%% Formatted to the AJRCCM author guidelines
+%% (https://academic.oup.com/ajrccm/pages/author-guidelines):
+%%   - 12-point type, 1-inch (2.5 cm) margins, double spacing throughout
+%%   - consecutive line numbers; pages numbered from the abstract
+%%   - title page, abstract, text, references, tables, figure legends and
+%%     figures each begin on a new page, in that order
+%%   - references numbered in order of citation, in parentheses, AMA style,
+%%     up to six authors before "et al.", Index Medicus journal abbreviations
+%%   - alt text under each figure legend
+%%
+%% Build:  latexmk -pdf manuscript.tex   (pdflatex + biber)
+%% ============================================================================
+\documentclass[12pt,letterpaper]{article}
+
+%% ---------- Page layout --------------------------------------------------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}            % Times-compatible text and math
+\usepackage{setspace}
+\doublespacing
+\usepackage[mathlines]{lineno}
+\usepackage{ragged2e}
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\raggedbottom
+\frenchspacing
+
+%% ---------- Tables and figures -------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{pdflscape}
+\usepackage{eso-pic}
+% Landscape pages: suppress the portrait footer and place the page number
+% along the edge that is the bottom when the page is viewed in landscape,
+% at the same distance from the edge as the portrait page numbers.
+\newcommand{\landscapepagenumber}{%
+  \thispagestyle{empty}%
+  \AddToShipoutPictureFG*{%
+    \AtPageLowerLeft{%
+      \put(\LenToUnit{\dimexpr\paperwidth-1in+\footskip\relax},
+           \LenToUnit{0.5\paperheight}){%
+        \rotatebox{90}{\makebox[0pt]{\normalfont\thepage}}}}}}
+% Table 1 group headings and indented rows.
+\newcommand{\tgroup}[1]{\addlinespace[4pt]%
+  \multicolumn{4}{@{}l}{\textbf{#1}}\\}
+% \leftskip indents wrapped lines too, keeping them aligned under the label.
+\newcommand{\tind}{\leftskip=1em\relax}
+\usepackage{caption}
+\captionsetup{labelfont=bf,labelsep=period,justification=raggedright,
+  singlelinecheck=false,font={normalsize,stretch=2}}
+\captionsetup[table]{skip=6pt}
+\newcolumntype{L}{>{\RaggedRight\hyphenpenalty=10000\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+%% ---------- References (AMA style, ATS citation format) ------------------
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,
+  maxbibnames=6, minbibnames=6,
+  maxcitenames=6, mincitenames=6,
+  giveninits=true, terseinits=true,
+  dateabbrev=false,
+  isbn=false, url=true, doi=true, eprint=false
+]{biblatex}
+\addbibresource{references.bib}
+
+% Use the Index Medicus abbreviation where the .bib entry gives one.
+\DeclareSourcemap{
+  \maps[datatype=bibtex]{
+    \map[overwrite]{
+      \step[fieldsource=shortjournal]
+      \step[fieldset=journaltitle, origfieldval]
+    }
+    % AMA: name suffixes without a period ("Harrell FE Jr").
+    \map{
+      \step[fieldsource=author, match=\regexp{(Jr|Sr)\.}, replace=\regexp{$1}]
+    }
+  }
+}
+
+% Names: "Raghu G, Remy-Jardin M, ... Johkoh T, et al."
+\DeclareNameFormat{ama}{%
+  \nameparts{#1}%
+  \usebibmacro{name:delim}{\namepartprefix\namepartfamily}%
+  \usebibmacro{name:hook}{\namepartprefix\namepartfamily}%
+  \ifdefvoid{\namepartprefix}{}{\mkbibnameprefix{\namepartprefix}\addspace}%
+  \mkbibnamefamily{\namepartfamily}%
+  \ifdefvoid{\namepartgiveni}{}{\addspace\mkbibnamegiven{\namepartgiveni}}%
+  \ifdefvoid{\namepartsuffix}{}{\addspace\mkbibnamesuffix{\namepartsuffix}}%
+  \usebibmacro{name:andothers}}
+\DeclareDelimFormat{multinamedelim}{\addcomma\space}
+\DeclareDelimFormat{finalnamedelim}{\addcomma\space}
+\renewcommand*{\andothersdelim}{\addcomma\space}
+\renewcommand*{\bibinithyphendelim}{}
+
+\DeclareFieldFormat{labelnumberwidth}{#1\adddot}
+\DeclareFieldFormat[article]{title}{#1}
+\DeclareFieldFormat{journaltitle}{\mkbibemph{#1}}
+\DeclareFieldFormat[article]{pages}{#1}
+\DeclareFieldFormat{doi}{doi\addcolon\nolinkurl{#1}}
+\DeclareFieldFormat{url}{\url{#1}}
+
+% Journal article: Authors. Title. Journal. Year;Vol(No):pages. doi:xxx
+\DeclareBibliographyDriver{article}{%
+  \usebibmacro{bibindex}%
+  \usebibmacro{begentry}%
+  \printnames[ama]{author}%
+  \setunit{\addperiod\space}%
+  \printfield{title}%
+  \setunit{\addperiod\space}%
+  \printfield{journaltitle}%
+  \setunit{\addperiod\space}%
+  \iffieldequalstr{pubstate}{prepublished}
+    {\printtext{Published online}\setunit{\addspace}\printdate}
+    {\printfield{year}%
+     \iffieldundef{volume}{}{;\printfield{volume}}%
+     \iffieldundef{number}{}{(\printfield{number})}%
+     \iffieldundef{pages}
+       {\iffieldundef{eid}{}{:\printfield{eid}}}
+       {:\printfield{pages}}}%
+  \setunit{\addperiod\space}%
+  \iffieldundef{doi}{\printfield{url}}{\printfield{doi}}%
+  \usebibmacro{finentry}}
+
+% Conference paper: Authors. Title. In: Editors, eds. Book Title. Series.
+% Publisher; Year:pages. doi:xxx
+\DeclareFieldFormat[inproceedings]{title}{#1}
+\DeclareFieldFormat[inproceedings]{booktitle}{\mkbibemph{#1}}
+\DeclareFieldFormat[inproceedings]{pages}{#1}
+\DeclareBibliographyDriver{inproceedings}{%
+  \usebibmacro{bibindex}%
+  \usebibmacro{begentry}%
+  \printnames[ama]{author}%
+  \setunit{\addperiod\space}%
+  \printfield{title}%
+  \setunit{\addperiod\space}%
+  \printtext{In:}%
+  \setunit{\addspace}%
+  \ifnameundef{editor}{}
+    {\printnames[ama]{editor}%
+     \setunit{\addcomma\space}%
+     \printtext{eds\adddot}}%
+  \setunit{\addspace}%
+  \printfield{booktitle}%
+  \setunit{\addperiod\space}%
+  \printfield{series}%
+  \setunit{\addperiod\space}%
+  \printlist{publisher}%
+  \setunit{\addsemicolon\space}%
+  \printfield{year}%
+  \iffieldundef{pages}{}{:\printfield{pages}}%
+  \setunit{\addperiod\space}%
+  \iffieldundef{doi}{\printfield{url}}{\printfield{doi}}%
+  \usebibmacro{finentry}}
+
+% En dash for page ranges in the reference list, as for all number ranges;
+% boxed so a range never breaks across lines.
+\AtBeginBibliography{%
+  \renewcommand*{\bibrangedash}{\mbox{--}}%
+  \raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}
+\setlength{\biburlnumskip}{0mu}
+\setlength{\biburlucskip}{0mu}
+\setlength{\biburllcskip}{0mu}
+\setlength{\biburlbigskip}{0mu}
+\setlength{\bibitemsep}{0pt}
+% AMA: no terminal period after the DOI or URL.
+\renewcommand*{\finentrypunct}{}
+
+% In-text citations: numbers in parentheses, e.g. (2--4) or (5, 6).
+\renewcommand*{\multicitedelim}{\addcomma\space}
+\DeclareCiteCommand{\rc}[\mkbibparens]
+  {\usebibmacro{cite:init}\usebibmacro{prenote}}
+  {\usebibmacro{citeindex}\usebibmacro{cite:comp}}
+  {}
+  {\usebibmacro{cite:dump}\usebibmacro{postnote}}
+
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+%% ---------- Helpers ------------------------------------------------------
+\newcommand{\mainhead}[1]{%
+  \par\addvspace{\baselineskip}\noindent\textbf{\MakeUppercase{#1}}\par}
+\newcommand{\subhead}[1]{\par\noindent\textbf{#1}\par}
+\newcommand{\tpitem}[2]{\par\noindent\textbf{#1:} #2\par}
+\newcommand{\aff}[1]{\textsuperscript{#1}}
+\newcommand{\Pval}{\textit{P}}
+\newcommand{\minus}{\textminus}
+
+\hypersetup{
+  pdftitle={Quantitative CT Disease Burden Mediates the Male Survival
+    Disadvantage in Fibrotic Lung Disease},
+  pdfauthor={Hieu T. Pham et al.}
+}
+
+\begin{document}
+\linenumbers
+
+%% ============================================================================
+%% TITLE PAGE (unnumbered)
+%% ============================================================================
+\pagestyle{empty}
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\large\textbf{Quantitative CT Disease Burden Mediates the Male Survival
+Disadvantage in Fibrotic Lung Disease}}
+\end{flushleft}
+
+\noindent{\raggedright Hieu T. Pham\aff{1,2}, Anusha Kanagala\aff{2,3},
+Abhiraj Pudhota\aff{2,3}, Chase Allen\aff{2,3},
+Stephanie Marie Aguilera\aff{2,3}, Kelly Powell\aff{2},
+Danish Murad\aff{2}, Tejaswini Kulkarni\aff{4*}, and
+Sandeep Bodduluri\aff{1--5*}\par}
+
+\begin{flushleft}
+\aff{1}Diagnostic Intelligence Group, University of Alabama at Birmingham,
+Birmingham, AL, USA\\
+\aff{2}Marnix E. Heersink Institute for Biomedical Innovation, University of
+Alabama at Birmingham, Birmingham, AL, USA\\
+\aff{3}Center for Lung Analytics and Imaging Research, University of Alabama
+at Birmingham, Birmingham, AL, USA\\
+\aff{4}Division of Pulmonary, Allergy, and Critical Care Medicine, Department
+of Medicine, University of Alabama at Birmingham, Birmingham, AL, USA\\
+\aff{5}Department of Electrical and Computer Engineering, University of
+Alabama at Birmingham, Birmingham, AL, USA\\[0.5\baselineskip]
+\aff{*}\textit{T.K. and S.B. contributed equally as co-senior authors.}
+\end{flushleft}
+
+\tpitem{Corresponding author}{Sandeep Bodduluri, Division of Pulmonary,
+Allergy, and Critical Care Medicine, University of Alabama at Birmingham,
+THT 422, 1720 2nd Avenue South, Birmingham, AL 35294, USA.
+Email: \href{mailto:sbodduluri@uabmc.edu}{sbodduluri@uabmc.edu}}
+
+\tpitem{Impact statement}{Quantitative CT disease burden mediated most of
+the male survival disadvantage in fibrotic interstitial lung disease, and
+women and men with comparable structural disease had similar outcomes.
+Staging informed by CT and without a sex term outperformed the
+Gender-Age-Physiology index in both sexes and moved one in five women to a
+higher stage, supporting prognostic staging based on measured disease rather
+than on sex.}
+
+\tpitem{Author contributions}{H.T.P. and S.B. conceived and designed the
+study. H.T.P., A.K., A.P., C.A. and S.M.A. performed image processing and
+data curation. H.T.P. and S.B. performed the statistical analyses. K.P. and
+D.M. managed the data and regulatory documentation. T.K. provided clinical
+interpretation. H.T.P. and S.B. drafted the manuscript. All authors
+critically revised the manuscript and approved the final version. T.K. and
+S.B. contributed equally as co-senior authors.}
+
+\tpitem{Conflicts of interest}{H.T.P., A.K., A.P., C.A., S.M.A., K.P., D.M.,
+T.K. and S.B. declare no relevant conflicts of interest.}
+
+\tpitem{Funding}{Supported by the National Heart, Lung, and Blood Institute
+(K01HL163249, S.B.). The funder had no role in the design, analysis or
+interpretation of the study or in the decision to submit.}
+
+\tpitem{Data availability}{Data are available from the Pulmonary Fibrosis
+Foundation Patient Registry to qualified investigators under its data use
+agreement. Analysis code is available from the corresponding author on
+request.}
+
+\tpitem{Ethics approval and patient consent}{The registry protocol was
+approved by the institutional review board at each enrolling site, and all
+participants provided written informed consent. This secondary analysis of
+de-identified registry data was approved by the University of Alabama at
+Birmingham Institutional Review Board.}
+
+\tpitem{Use of artificial intelligence}{Generative artificial intelligence
+tools were used to assist with analysis code and language editing. The
+authors reviewed and verified all code, analyses, references and text and
+take full responsibility for the content.}
+
+\tpitem{Running head}{CT Mediates Sex Differences in Fibrosis Survival}
+
+\tpitem{Subject category}{9.23 Interstitial Lung Disease}
+
+\tpitem{Total word count (Introduction through Conclusions)}{3,194}
+
+\clearpage
+\noindent\textbf{AT A GLANCE COMMENTARY}
+
+\tpitem{Scientific Knowledge on the Subject}{Men with idiopathic pulmonary
+fibrosis and other fibrotic interstitial lung diseases (ILDs) have shorter
+survival than women, even after adjustment for lung function. The
+Gender-Age-Physiology (GAP) index therefore assigns a point for male sex.
+Whether this reflects sex itself or structural disease that is not captured
+by spirometry and gas transfer is unknown.}
+
+\tpitem{What This Study Adds to the Field}{In 941 patients from the Pulmonary
+Fibrosis Foundation Patient Registry, quantitative CT disease burden mediated
+most of the male survival disadvantage. The airway compartment contributed
+the most. Men and women with comparable CT disease had similar outcomes.
+Staging without a sex term, informed by CT, outperformed GAP in both sexes
+and reclassified one in five women to a higher stage. Men's percent-predicted
+FVC understated their structural disease relative to women. These findings
+suggest that the sex term in GAP largely reflects structural disease that
+lung function, as currently normalized, misses. They support evaluating
+staging based on measured disease rather than on sex.}
+
+%% ============================================================================
+%% ABSTRACT (page 1)
+%% ============================================================================
+\clearpage
+\pagestyle{plain}
+\setcounter{page}{1}
+
+\noindent\textbf{ABSTRACT}
+
+\tpitem{Rationale}{Men with fibrotic interstitial lung disease (ILD) have
+shorter survival than women, and the Gender-Age-Physiology (GAP) index
+assigns a point for male sex. Whether this reflects sex or unmeasured
+structural disease is unknown.}
+
+\tpitem{Objectives}{To determine whether quantitative CT disease burden
+mediates the male survival disadvantage, and whether sex-neutral staging
+informed by CT performs as well as GAP.}
+
+\tpitem{Methods}{We studied 941 Pulmonary Fibrosis Foundation Patient
+Registry participants (559 men). A size-free CT signature was derived from
+attenuation and texture features of the lung, airways and pulmonary vessels
+with site-grouped cross-validation. We used causal mediation analysis with a
+Weibull accelerated failure time model.}
+
+\tpitem{Measurements and Main Results}{Over 4.5 years, 436 participants died
+or underwent transplant. The male hazard ratio was 1.40 (95\% CI, 1.10--1.79)
+after adjustment for age, lung function and diagnosis, and 1.10 (0.85--1.42)
+after further adjustment for the CT signature; with CT and without lung
+function, it was 0.95 (0.77--1.18). CT mediated 60\% (41\%--104\%) of the male
+effect, and the direct effect was not significant. The airway compartment
+contributed most (44\%). Findings replicated in held-out sites and in
+temporal validation. Women and men with similar CT risk had similar 3-year
+survival. Sex-neutral staging outperformed GAP (C-index 0.743 vs 0.693) in
+women and men, and it upstaged 20\% of women.}
+
+\tpitem{Conclusions}{Quantitative CT disease burden mediates most of the
+male survival disadvantage in fibrotic ILD, which percent-predicted lung
+function understates. Staging based on measured disease rather than sex
+merits prospective evaluation.}
+
+\tpitem{Abstract word count}{236}
+
+\tpitem{Keywords}{idiopathic pulmonary fibrosis; interstitial lung diseases;
+sex characteristics; tomography, X-ray computed; prognosis}
+
+%% ============================================================================
+%% MAIN TEXT
+%% ============================================================================
+\clearpage
+\noindent\textbf{INTRODUCTION}\par
+
+Fibrotic interstitial lung diseases (ILDs), including idiopathic pulmonary
+fibrosis (IPF), follow a variable and often progressive course, and accurate
+risk assessment is central to decisions about monitoring, antifibrotic therapy and
+referral for lung transplantation \rc{raghu2022ipf}. In several cohorts, men
+with IPF have had shorter survival than women
+\rc{han2008sex,zaman2020differences,mulholland2025differences}, and in
+multicenter studies this difference persisted after adjustment for age and
+lung function \rc{zaman2020differences,mulholland2025differences}, although
+no significant difference was observed in others \rc{sese2021gender,leuschner2026sex}. The
+Gender-Age-Physiology (GAP) index, the most widely used staging system for
+IPF, accordingly assigns one point for male sex \rc{ley2012gap}, and its
+ILD-GAP extension to other fibrotic ILDs retains that point
+\rc{ryerson2014predicting}. As a result, a man and a woman with identical age
+and lung function receive different GAP scores and may be assigned different
+stages.
+
+Why men fare worse is not known, and the answer matters for how patients are
+staged. Proposed explanations include intrinsic biological differences such
+as mosaic loss of the Y chromosome, which has been linked to IPF risk and
+IPF mortality in men \rc{bjurling2025mosaic}, greater exposure to cigarette
+smoke \rc{sese2021gender,leuschner2026sex,karkkainen2017effect} and
+occupational dusts \rc{sese2021gender,leuschner2026sex}, and differences in the extent or character of
+structural disease that spirometry and gas transfer do not fully capture. If
+the male disadvantage reflects sex itself, a sex term in staging is
+appropriate. If instead it reflects measurable disease, a staging system that
+uses sex as a proxy will misclassify individual patients; in women, GAP has
+been reported to underestimate mortality in stage II \rc{leuschner2026sex}. In non-IPF ILD, the male disadvantage disappeared after
+adjustment for age, comorbidity burden and smoking \rc{koschel2026sex}, which
+suggests that at least part of it is explained by clinical characteristics
+rather than by sex itself.
+
+Quantitative CT offers a direct measure of structural disease, and CT
+analyses, including quantitative scores and deep-learning classifiers, predict
+survival in IPF and in other fibrotic ILDs
+\rc{jacob2017mortality,walsh2022deep}. CT-based adaptations of GAP have
+replaced diffusing capacity with imaging measures, but they retained the sex
+term \rc{ley2014ct,nam2023prognostic}, and whether quantitative CT accounts
+for the male survival disadvantage has not been examined. The question has
+broader relevance. The move toward race-neutral interpretation of lung
+function \rc{bowerman2023race,adegunsoye2024race} has prompted scrutiny of
+demographic terms in respiratory risk assessment, and although ILD trials
+consistently report participant sex, they frequently omit race and ethnicity
+\rc{lin2026systematic}.
+
+We hypothesized that quantitative CT measures of the lung parenchyma, airways
+and pulmonary vessels mediate the male survival disadvantage in fibrotic ILD.
+We tested this hypothesis with formal causal mediation analysis in the
+Pulmonary Fibrosis Foundation (PFF) Patient Registry, examined whether the
+way lung function is normalized contributes to the apparent effect of sex,
+and evaluated whether staging without a sex term, informed by CT, performs at
+least as well as GAP in women and in men.
+
+%% ---------------------------------------------------------------------------
+\mainhead{Methods}
+
+\subhead{Study Population and Outcomes}
+Reporting follows the STROBE \rc{vonelm2007strobe} and TRIPOD+AI
+statements \rc{collins2024tripodai}. We
+studied participants of the PFF Patient Registry, a prospective registry of
+patients with ILD enrolled at United States care centers
+\rc{wang2020pff}. The registry protocol was approved by the institutional
+review board at each enrolling site, and all participants provided written
+informed consent. This secondary analysis of de-identified registry data was
+approved by the University of Alabama at Birmingham Institutional Review
+Board. Participants with a baseline chest CT scan and clinical data were
+eligible. We excluded those with incomplete segmentation of any anatomic
+compartment and those with missing or zero follow-up, and when several CT
+scans were available we analyzed the earliest. Diagnosis was the current
+primary diagnosis recorded by the enrolling site. Registry CT scans have been
+analyzed in previous reports of quantitative CT fibrosis extent
+\rc{oh2024deep,kim2025associations}; some participants overlap with those
+reports, which did not examine sex differences or mediation. The primary
+outcome was transplant-free survival, measured from the baseline CT to death,
+lung transplant or last follow-up. Because transplant reflects referral and
+listing as well as disease severity, death and lung transplant were also
+analyzed separately as competing events.
+
+\subhead{CT Analysis}
+% TODO: state the TotalSegmentator version and the tasks used (e.g., total,
+% lung_vessels) and the PyRadiomics version and enabled feature classes.
+Inspiratory CT scans were segmented automatically with TotalSegmentator
+\rc{wasserthal2023totalsegmentator,liu2025pulmonary,kirchhoff2024skeleton}
+into five compartments: lung parenchyma,
+airway lumen, airway wall, pulmonary arteries and pulmonary veins.
+PyRadiomics \rc{vangriethuysen2017pyradiomics} extracted 88 features from
+each compartment. Because body and lung size differ by sex
+\rc{miller2025greater,wright2024sex}, a CT measure that included size could
+partly encode sex itself. The primary CT measure was therefore a size-free
+signature built from the 370 attenuation and texture features, with all
+shape and volume features excluded. The signature was the linear predictor of
+an elastic-net Cox model for transplant-free survival \rc{simon2011coxnet},
+trained under fivefold site-grouped cross-validation repeated three times, so
+that each participant's value came from a model that had not seen data from
+their site \rc{steyerberg2016prediction}. Compartment-specific signatures for
+the lung, airways and vessels were built in the same way. To relate the
+signature to measures that clinicians can interpret, we also calculated four
+named CT measures: airway lumen volume relative to lung volume
+\rc{mclellan2020idiopathic}, arterial and venous volume each relative to lung
+volume, and the 90th percentile of lung attenuation as a marker of
+high-attenuation fibrotic lung.
+
+\subhead{Statistical Analysis}
+We first estimated the hazard ratio (HR) for male sex in sequential Cox
+models: unadjusted; adjusted for age; adjusted for age, FVC, DLCO and IPF
+diagnosis; and with the CT signature added, with and without lung and airway
+volumes. The added prognostic value of sex was assessed with likelihood ratio
+tests. To assess whether sex-specific reference equations contributed to the
+residual male effect, we repeated these models with lung function omitted and
+with absolute and predicted values in place of percent predicted, and we
+compared percent-predicted lung function between sexes at equal CT signature
+with linear regression adjusted for age and diagnosis.
+
+Causal mediation analysis followed the counterfactual framework for survival
+outcomes \rc{vanderweele2011mediation}, with male sex as the exposure, the CT
+signature as the mediator and transplant-free survival as the outcome. We
+used a Weibull accelerated failure time model with an exposure-mediator
+interaction and a linear model for the mediator, both adjusted for age;
+unlike Cox-based approaches, this does not require the outcome to be rare.
+Natural direct and indirect effects were expressed as time ratios (TRs), in
+which a value below 1 indicates shorter survival, with 95\% CIs from 1,000
+bootstrap resamples. Multiple-mediator analyses decomposed the indirect
+effect across the compartment signatures and across the named CT measures.
+Sensitivity analyses added smoking history, or FVC, DLCO and diagnosis, and
+were repeated within IPF and non-IPF ILD.
+
+Robustness was assessed in four ways. Sensitivity to unmeasured confounding
+was summarized with E-values \rc{vanderweele2017evalue}. Death and transplant
+were analyzed as competing events with cause-specific hazards and
+Aalen-Johansen cumulative incidence \rc{austin2016competing}. To test
+replication across centers, the signature was retrained in a random half of
+sites and the male HR estimated in the other half, repeated 20 times. For
+temporal validation, the signature was trained on CT scans obtained on or
+before the median scan date and tested on later scans.
+
+To evaluate sex-neutral staging, we compared GAP with a model comprising GAP
+without its sex point plus the CT signature, both fitted under site-grouped
+cross-validation. Discrimination was assessed with Harrell's C-index
+\rc{harrell1982yield} and bootstrap CIs, overall and within each sex, and
+calibration of predicted 3-year transplant-free survival was assessed by sex
+\rc{vancalster2019calibration}. For reclassification, sex-neutral risk was
+divided into three stages with the same proportions as the GAP stages, and
+the categorical net reclassification improvement at 3 years was calculated
+\rc{pencina2008nri,pencina2011extensions}. Analyses used Python 3.11 with scikit-learn 1.9,
+scikit-survival 0.28 \rc{polsterl2020sksurv} and lifelines 0.30
+\rc{davidsonpilon2019lifelines}. All tests were two-sided with
+$\alpha = 0.05$.
+
+%% ---------------------------------------------------------------------------
+\mainhead{Results}
+
+\subhead{Participants}
+Of 960 registry participants with a baseline CT scan and clinical data, 941
+were included (Figure~1). Table~1 compares the 559 men and 382 women. Men
+were older than women (median 69.6 vs 66.4 years), were more often ever
+smokers (64.8\% vs 46.1\%) and more often had IPF (69.4\% vs 38.0\%), whereas
+women more often had connective tissue disease-associated ILD (30.6\% vs
+10.6\%). FVC was similar in the two sexes, DLCO was lower in men, and men
+were more often classified as GAP stage III (25.9\% vs 4.2\%), partly
+reflecting the sex point. Over a median follow-up of 4.5 years, 436
+participants (46.3\%) died (n = 299) or underwent lung transplant (n = 137).
+The size-free CT signature discriminated transplant-free survival with a
+cross-validated C-index of 0.724. It was higher in men than in women
+(standardized difference, 0.55), and the difference was largest in the airway
+compartment (0.68).
+
+\subhead{Male Sex and Survival with Sequential Adjustment}
+Men had worse transplant-free survival than women (HR 1.74; 95\% CI,
+1.42--2.13) (Figure~2\textit{A}, Table~2). The association persisted after
+adjustment for age (HR 1.61) and for age, FVC, DLCO and diagnosis (HR 1.40;
+1.10--1.79), and sex added prognostic information to this clinical model
+(likelihood ratio \Pval{} = 0.005). With the CT signature added, the
+association was no longer apparent (HR 1.10; 0.85--1.42), sex no longer added
+information (likelihood ratio \Pval{} = 0.47), and the HR reached 0.98 (0.72--1.34) when lung
+and airway volumes were also included (Figure~2\textit{B}). Age remained
+independently prognostic (HR 1.23 per decade). Of the compartment signatures,
+the airway signature alone reduced the male HR to 1.03 (0.79--1.35), whereas
+the lung and vessel signatures each reduced it to 1.26.
+
+The way lung function was normalized contributed to the apparent effect of
+sex. When lung function was omitted, adjustment for age, diagnosis and the CT
+signature removed the male association entirely (HR 0.95; 0.77--1.18). Among
+the 750 participants with complete lung function, men had higher FVC than
+women at equal CT signature, age and diagnosis, by 4.7 percentage points of
+predicted (2.1--7.3; \Pval{} $<$ 0.001), with similar DLCO (difference 1.8
+points; \minus0.5 to 4.0). Percent-predicted FVC therefore understated men's
+structural disease relative to women's. When FVC and DLCO entered as absolute
+and predicted values rather than percent predicted, the male HR was 1.48
+(0.98--2.24) and fell to 1.21 (0.80--1.84) with the CT signature.
+
+\subhead{Causal Mediation Analysis}
+In the primary mediation model, men had 32\% shorter transplant-free survival
+time than women (total effect TR 0.68; 95\% CI, 0.57--0.79)
+(Figure~3\textit{A}, Table~3). The indirect effect through the CT signature
+was TR 0.79 (0.73--0.84), the direct effect was not significant (TR 0.86;
+0.73--1.01), and CT mediated 60\% of the total effect (95\% CI, 41\%--104\%).
+Results were similar without the exposure-mediator interaction (80\%
+mediated), with adjustment for smoking (62\%) and with adjustment for FVC,
+DLCO and diagnosis (52\%). The pattern differed by diagnosis. In non-IPF ILD,
+mediation was partial (39\%; 17\%--97\%) and a direct effect persisted (TR
+0.75; 0.55--0.99), whereas within IPF there was no significant total effect of
+sex after age adjustment (TR 0.93; 0.75--1.16), leaving no sex difference to
+mediate.
+
+When the compartment signatures were analyzed together, the airway signature
+mediated 44\% (18\%--87\%) of the male effect, the lung parenchymal signature
+22\% (8\%--47\%) and the vessel signature 12\% (2\%--27\%)
+(Figure~3\textit{B}); jointly they mediated 78\% and left a non-significant
+direct effect. Among the named CT measures, the airway-to-lung volume ratio
+(23\%; 12\%--44\%) and the venous volume fraction (22\%; 8\%--49\%) each
+mediated about one fifth of the male effect, whereas high-attenuation lung
+and arterial volume fraction did not contribute. Men had a higher
+airway-to-lung volume ratio (median 22.4 vs 19.5 mL/L) and a lower venous
+volume fraction (60.8 vs 64.2 mL/L). Together the named measures mediated
+52\% (32\%--89\%) but left a direct effect (TR 0.85; 0.75--0.98), indicating
+that the compartment signatures captured information beyond these simple
+volumetric measures.
+
+\subhead{Competing Risks and Robustness}
+Men had a higher 3-year cumulative incidence of both death (25.4\% vs
+18.0\%) and transplant (14.2\% vs 7.8\%), and among participants younger than 70 years, 27.8\% of men and
+13.3\% of women underwent transplant. After clinical adjustment, the male
+cause-specific HR was 1.29 (0.97--1.71) for death and 1.76 (1.09--2.84) for
+transplant; with the CT signature added, these were 1.06 (0.79--1.43) and
+1.20 (0.72--1.98) (Table~2). The higher transplant rate among men was
+therefore also largely accounted for by CT disease burden.
+
+The findings were robust to unmeasured confounding, center and time. An
+unmeasured confounder would need associations of at least 3.66 with both the
+CT signature and the outcome to explain away the association of the signature
+with outcome (E-value; 3.25 for the CI), and the E-value for the clinically
+adjusted male HR was 2.15. When the signature was retrained in a random half
+of sites and the male HR estimated in the other half, the HR fell after CT
+adjustment in all 20 splits, from a median of 1.40 (interquartile range,
+1.32--1.55) to 1.13 (1.08--1.27).
+In temporal validation, a signature trained on CT scans obtained up to
+November 2016 discriminated outcome in later scans (C-index 0.742) and
+reduced the male HR in those scans from 1.74 (1.22--2.47) to 1.23
+(0.84--1.80).
+
+\subhead{Survival at Comparable CT Disease Burden and Sex-Neutral Staging}
+Within tertiles of the CT signature, 3-year transplant-free survival was
+similar in women and men: 92\% and 88\% in the low tertile, 69\% and 68\% in
+the middle tertile, and 43\% and 38\% in the high tertile
+(Figure~4\textit{A}). Among the 750 participants with complete physiology,
+the sex-neutral model of GAP without its sex point plus the CT signature had
+a C-index of 0.743 (0.718--0.768), compared with 0.693 (0.666--0.720) for GAP
+(difference 0.050; 0.030--0.069) and 0.744 for GAP plus the signature
+(Table~4). The sex-neutral model outperformed GAP in women (0.760 vs 0.723)
+and in men (0.711 vs 0.648) (Figure~4\textit{B}).
+
+With stages matched to the GAP distribution, sex-neutral staging changed the
+stage of a substantial minority of each sex (Figure~4\textit{C}). Of 309
+women, 62 (20.1\%) moved to a higher stage, and their 3-year transplant-free
+survival was 58.2\%. Of 441 men, 84 (19.0\%) moved to a lower stage, and
+their 3-year survival was 71.3\%. The net reclassification improvement at 3
+years was 0.23 in women, 0.12 in men and 0.10 overall. Predicted 3-year
+survival was well calibrated in women (observed-to-expected events, 0.89) and
+was modestly overestimated in men in the middle quintiles
+(observed-to-expected, 1.06).
+
+%% ---------------------------------------------------------------------------
+\mainhead{Discussion}
+
+In the Pulmonary Fibrosis Foundation Patient Registry, the male survival
+disadvantage in fibrotic ILD persisted after adjustment for age, lung
+function and diagnosis, as in prior cohorts
+\rc{zaman2020differences,mulholland2025differences}, but it was no longer
+apparent after accounting for a size-free quantitative CT signature of the
+lung, airways and pulmonary vessels. Formal mediation analysis attributed
+about 60\% of the male effect to CT disease burden and left no significant
+direct effect of sex. The finding was consistent across held-out sites and
+in temporal validation, and women and men with comparable CT disease had
+similar outcomes. Together, these results suggest that the sex term in GAP
+largely reflects structural disease that percent-predicted lung function
+understates in men, rather than an independent effect of sex.
+
+Our findings may reconcile previous observations. The male disadvantage has
+been described in several cohorts
+\rc{han2008sex,zaman2020differences,mulholland2025differences}, disappeared
+after clinical adjustment in non-IPF ILD \rc{koschel2026sex}, and was not
+statistically significant in others \rc{sese2021gender,leuschner2026sex}. If the effect of
+sex operates largely through structural disease, its size in any cohort will
+depend on how much that disease differs between the sexes and on how well the
+available covariates capture it. CT-based adaptations of GAP replaced DLCO
+with imaging but kept the sex term \rc{ley2014ct,nam2023prognostic}, and in
+non-IPF progressive pulmonary fibrosis, a quantitative lung fibrosis score was
+associated with disease progression in unadjusted analyses but not after
+adjustment for sex, age, FVC and oxygen use \rc{swaminathan2025extent}. To our
+knowledge, no previous study has tested
+whether quantitative CT mediates the sex difference.
+
+Reference equations may explain why a male effect remains after adjustment
+for lung function. Percent-predicted values compare each patient with a
+healthy person of the same sex, age and height, so they express impairment
+relative to a sex-specific norm rather than placing fibrotic disease on a
+common scale. At equal CT disease, men's FVC was about 5 points higher in
+percent predicted than women's. Adjustment for percent-predicted lung
+function therefore leaves part of men's disease unmeasured, and a sex term
+absorbs it. Consistent with this interpretation, the male association
+disappeared when CT was included and lung function omitted. The situation
+parallels the recognition that race-specific reference equations misclassify
+impairment \rc{adegunsoye2024race}, and it suggests that
+demographic terms in prognostic scores can compensate for limitations in how
+physiology is normalized.
+
+The airway compartment carried the largest share of mediation. Men had a
+higher airway-to-lung volume ratio, consistent with reports of larger central
+airways in men and of airway dilation in ILD
+\rc{miller2025greater}, and this ratio alone mediated
+about one fifth of the male effect. Airway dilation in fibrosis reflects
+traction from surrounding fibrotic lung, and automated airway measures
+are associated with mortality \rc{cheung2023automated}. The venous volume fraction was
+lower in men and also contributed. Pulmonary vascular volume and its
+distribution by vessel size also differ by sex in healthy adults
+\rc{wright2024sex}, although arteries and veins were not separated in that
+work. Biological mechanisms such as
+loss of the Y chromosome \rc{bjurling2025mosaic}, and exposures that are more
+common in men, such as smoking
+\rc{sese2021gender,leuschner2026sex,karkkainen2017effect} and occupational
+dusts \rc{sese2021gender,leuschner2026sex}, may lie upstream of these structural
+differences. Our analysis does not exclude them; rather, it suggests that
+their prognostic effect is expressed largely through measurable structural
+disease.
+
+These findings have implications for staging. GAP assigns no point to women,
+regardless of the extent of their disease. In our cohort, sex-neutral staging
+moved one in five women to a higher stage, and those women had 3-year
+transplant-free survival of 58\%. This is consistent with the reported
+underestimation of mortality in women in GAP stage II \rc{leuschner2026sex}
+and could
+affect the timing of transplant referral and treatment escalation. Staging
+without a sex term was more discriminating in both sexes, and its gain over
+GAP was explained by the CT signature rather than by removal of the sex
+point. As with race-neutral interpretation of lung function
+\rc{adegunsoye2024race}, replacing a demographic proxy with
+measured disease may improve both accuracy and equity, and in clinical
+trials, stratification of randomization by sex could be complemented by
+stratification on structural disease burden.
+
+The competing-risk analysis deserves comment. The male excess in the
+composite outcome reflected both death and transplant, and men younger than
+70 years were twice as likely as women to undergo transplant. Because the
+higher transplant rate among men was also largely accounted for by CT disease
+burden, the sex difference in transplant appears to reflect more advanced
+disease rather than differential access alone, although this interpretation
+requires confirmation with referral and listing data.
+
+This study has limitations. Causal mediation requires no unmeasured
+confounding of the relationship between the CT signature and survival. We
+adjusted for smoking history, but pack-years and occupational exposures were
+not available, although the E-value of 3.66 indicates that substantial
+confounding would be needed to explain the association. The CT signature is a
+radiomic composite, and the named measures mediated about half of the effect
+with a residual direct effect, so part of the mediated information is not yet
+attributable to a single visual feature. CT was obtained at a single time
+point, so the temporal ordering of structural disease and outcome is assumed
+rather than observed, and antifibrotic treatment was not available. Sites did
+not record the reference equations used, and height was unavailable, so lung
+function could not be recomputed with a single equation set. The male effect
+was only partly mediated in non-IPF ILD and was absent within IPF after age
+adjustment. Sex-neutral staging slightly overestimated survival in men in the
+middle risk range, so recalibration, ideally with interpretable CT measures,
+is needed before clinical use. Finally, participants partly overlap with
+previous registry imaging studies \rc{oh2024deep,kim2025associations}, and
+validation in an independent cohort is required.
+
+%% ---------------------------------------------------------------------------
+\mainhead{Conclusions}
+
+Quantitative CT disease burden, particularly in the airways, mediates most of
+the male survival disadvantage in fibrotic ILD, and percent-predicted lung
+function understates this disease in men. Women and men with comparable
+structural disease have similar outcomes, and staging without a sex term
+outperformed GAP in both sexes. Prognostic staging based on measured
+structural disease rather than sex merits prospective evaluation.
+
+%% ---------------------------------------------------------------------------
+\mainhead{Acknowledgments}
+
+The authors thank the participants, coordinators and investigators of the
+Pulmonary Fibrosis Foundation Patient Registry. Generative artificial
+intelligence tools were used to assist with analysis code and language
+editing; the authors reviewed and verified all code, analyses, references and
+text and take full responsibility for the content.
+
+%% ============================================================================
+%% REFERENCES
+%% ============================================================================
+\clearpage
+\noindent\textbf{REFERENCES}
+\printbibliography[heading=none]
+
+%% ============================================================================
+%% TABLES (each on its own page)
+%% ============================================================================
+\clearpage
+\begin{table}[!ht]
+\caption{Characteristics of participants by sex}
+\label{tab:1}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}L C{1.15in} C{1.15in} C{1.15in}@{}}
+\toprule
+\textbf{Characteristic} & \textbf{Women}\par\textbf{(n = 382)}
+  & \textbf{Men}\par\textbf{(n = 559)}
+  & \textbf{All}\par\textbf{(n = 941)}\\
+\midrule
+Age, yr & 66.4 (57.9--73.1) & 69.6 (64.1--74.2) & 68.6 (61.9--73.8)\\
+White race & 321 (84.0) & 512 (91.6) & 833 (88.5)\\
+Ever smoker & 176 (46.1) & 362 (64.8) & 538 (57.2)\\
+Emphysema or COPD & 31 (8.1) & 69 (12.3) & 100 (10.6)\\
+CT signature, SD units, mean & \minus0.33 & 0.22 & 0.00\\
+\tgroup{ILD diagnosis}
+\tind IPF & 145 (38.0) & 388 (69.4) & 533 (56.6)\\
+\tind Connective tissue disease-associated ILD & 117 (30.6) & 59 (10.6)
+  & 176 (18.7)\\
+\tind Fibrotic hypersensitivity pneumonitis & 53 (13.9) & 36 (6.4)
+  & 89 (9.5)\\
+\tind Idiopathic NSIP or unclassifiable ILD & 48 (12.6) & 50 (8.9)
+  & 98 (10.4)\\
+\tind Other fibrotic ILD & 19 (5.0) & 26 (4.7) & 45 (4.8)\\
+\tgroup{Lung function}
+\tind FVC, \% predicted & 64.2 (51.5--77.6) & 65.0 (54.2--79.0)
+  & 64.7 (53.5--78.5)\\
+\tind DLCO, \% predicted & 41.1 (29.8--53.0) & 36.5 (27.4--47.7)
+  & 38.2 (28.1--49.9)\\
+\tind DLCO not available & 68 (17.8) & 113 (20.2) & 181 (19.2)\\
+\tgroup{GAP stage}
+\tind I & 230 (60.2) & 146 (26.1) & 376 (40.0)\\
+\tind II & 136 (35.6) & 268 (47.9) & 404 (42.9)\\
+\tind III & 16 (4.2) & 145 (25.9) & 161 (17.1)\\
+\tgroup{Outcomes}
+\tind Death & 99 (25.9) & 200 (35.8) & 299 (31.8)\\
+\tind Lung transplant & 38 (9.9) & 99 (17.7) & 137 (14.6)\\
+\tind Median follow-up, yr & 4.5 & 4.5 & 4.5\\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\RaggedRight
+\noindent Data are median (interquartile range) or n (\%). The CT signature
+is standardized to the cohort (mean 0, SD 1); higher values indicate higher
+risk.
+
+\noindent\textit{Definition of abbreviations}: COPD = chronic obstructive
+pulmonary disease; DLCO = diffusing capacity of the lung for carbon monoxide;
+FVC = forced vital capacity; GAP = Gender-Age-Physiology; ILD = interstitial
+lung disease; IPF = idiopathic pulmonary fibrosis; NSIP = nonspecific
+interstitial pneumonia.
+\end{table}
+
+\clearpage
+\begin{landscape}\landscapepagenumber
+\begin{table}[!ht]
+\caption{Hazard ratios for men compared with women with sequential
+adjustment, by outcome and in replication analyses}
+\label{tab:2}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}L C{1.45in} C{0.7in} C{1.45in} C{1.6in}@{}}
+\toprule
+\textbf{Model} & \textbf{Transplant-free survival, HR (95\% CI)}
+  & \textbf{\textit{P} value} & \textbf{Death, cause-specific HR (95\% CI)}
+  & \textbf{Transplant, cause-specific HR (95\% CI)}\\
+\midrule
+Unadjusted & 1.74 (1.42--2.13) & $<$0.001 & & \\
+Age & 1.61 (1.31--1.98) & $<$0.001 & & \\
+Age, FVC, DLCO, IPF diagnosis & 1.40 (1.10--1.79) & 0.006 & 1.29 (0.97--1.71)
+  & 1.76 (1.09--2.84)\\
+\quad + CT signature & 1.10 (0.85--1.42) & 0.48 & 1.06 (0.79--1.43)
+  & 1.20 (0.72--1.98)\\
+\quad + CT signature, lung and airway volumes & 0.98 (0.72--1.34) & 0.90
+  & & \\
+\quad + named CT measures (instead of signature) & 1.17 (0.91--1.51) & 0.23
+  & & \\
+\quad + airway signature only & 1.03 (0.79--1.35) & 0.83 & & \\
+Held-out sites, 20 splits: clinical, median (IQR) & 1.40 (1.32--1.55) & & &\\
+Held-out sites, 20 splits: + CT, median (IQR) & 1.13 (1.08--1.27) & & & \\
+Temporal validation (later scans): clinical & 1.74 (1.22--2.47) & 0.002
+  & & \\
+Temporal validation (later scans): + CT & 1.23 (0.84--1.80) & 0.28 & & \\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\RaggedRight
+\noindent Models with lung function include 750 participants with FVC and
+DLCO (332 events). Cause-specific hazard ratios treat the competing event as
+censoring. Held-out-site estimates retrain the CT signature in a random half
+of sites and estimate the hazard ratio in the other half. \textit{P} values
+are Wald tests of the male hazard ratio in each model; likelihood ratio tests
+of the prognostic information added by sex are reported in the text.
+
+\noindent\textit{Definition of abbreviations}: CI = confidence interval;
+DLCO = diffusing capacity of the lung for carbon monoxide; FVC = forced vital
+capacity; HR = hazard ratio; IPF = idiopathic pulmonary fibrosis;
+IQR = interquartile range.
+\end{table}
+\end{landscape}
+
+\clearpage
+\begin{landscape}\landscapepagenumber
+\begin{table}[!ht]
+\caption{Causal mediation of the male survival disadvantage by quantitative
+CT}
+\label{tab:3}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}L C{0.85in} C{1.15in} C{1.15in} C{1.15in} C{1.35in}@{}}
+\toprule
+\textbf{Analysis} & \textbf{n (events)} & \textbf{Total effect, TR}
+  & \textbf{Indirect effect via CT, TR} & \textbf{Direct effect, TR}
+  & \textbf{Proportion mediated}\\
+\midrule
+Primary: CT signature, age adjusted & 941 (436) & 0.68 (0.57--0.79)
+  & 0.79 (0.73--0.84) & 0.86 (0.73--1.01) & 60\% (41\%--104\%)\\
+Without exposure-mediator interaction & 941 (436) & 0.72 (0.62--0.83)
+  & 0.77 (0.71--0.82) & 0.94 (0.82--1.07) & 80\% (56\%--135\%)\\
+Adjusted for age and smoking & 940 (435) & 0.70 (0.59--0.83)
+  & 0.80 (0.74--0.86) & 0.87 (0.74--1.03) & 62\% (39\%--115\%)\\
+Adjusted for age, FVC, DLCO, diagnosis & 750 (332) & 0.78 (0.66--0.92)
+  & 0.88 (0.83--0.93) & 0.89 (0.74--1.05) & 52\% (24\%--153\%)\\
+Non-IPF ILD only & 408 (133) & 0.62 (0.46--0.79) & 0.83 (0.73--0.91)
+  & 0.75 (0.55--0.99) & 39\% (17\%--97\%)\\
+IPF only & 533 (303) & 0.93 (0.75--1.16) & 0.83 (0.75--0.91)
+  & 1.12 (0.92--1.35) & Not interpretable*\\
+Multiple mediators: lung, airway, vessel signatures & 941 (436)
+  & 0.71 (0.61--0.82) & 0.77 (0.70--0.83) & 0.93 (0.81--1.08)
+  & 78\% (52\%--133\%)\\
+Multiple mediators: four named CT measures & 941 (436) & 0.71 (0.61--0.82)
+  & 0.84 (0.77--0.90) & 0.85 (0.75--0.98) & 52\% (32\%--89\%)\\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\RaggedRight
+\noindent Time ratios (TR, 95\% CI from 1,000 bootstrap resamples) compare
+men with women; a TR below 1 indicates shorter transplant-free survival.
+Natural direct and indirect effects were estimated with a Weibull accelerated
+failure time model. Named CT measures were airway-to-lung volume ratio,
+arterial and venous volume fractions, and 90th percentile lung attenuation.
+
+\noindent\textit{Definition of abbreviations}: CI = confidence interval;
+DLCO = diffusing capacity of the lung for carbon monoxide; FVC = forced vital
+capacity; ILD = interstitial lung disease; IPF = idiopathic pulmonary
+fibrosis; TR = time ratio.
+
+\noindent *No significant total sex effect within IPF after age adjustment,
+so the proportion mediated is not interpretable.
+\end{table}
+\end{landscape}
+
+\clearpage
+\begin{table}[!ht]
+\caption{Sex-neutral staging compared with GAP in 750 participants with
+complete physiology}
+\label{tab:4}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}L C{1.55in} C{1.05in} C{1.05in}@{}}
+\toprule
+\textbf{Measure} & \textbf{All} & \textbf{Women} & \textbf{Men}\\
+\midrule
+C-index, GAP & 0.693 (0.666--0.720) & 0.723 & 0.648\\
+C-index, GAP without sex point & 0.684 (0.655--0.712) & & \\
+C-index, GAP + CT signature & 0.744 (0.718--0.768) & & \\
+C-index, sex-neutral (GAP without sex point + CT signature)
+  & 0.743 (0.718--0.768) & 0.760 & 0.711\\
+Difference, sex-neutral minus GAP & +0.050 (+0.030 to +0.069) & +0.037
+  & +0.063\\
+Upstaged vs GAP, n (\%) & & 62 (20.1) & 33 (7.5)\\
+Downstaged vs GAP, n (\%) & & 10 (3.2) & 84 (19.0)\\
+3-yr survival of upstaged / downstaged & & 58.2\% / 70.0\%
+  & 53.4\% / 71.3\%\\
+Net reclassification improvement at 3 years & 0.10 & 0.23 & 0.12\\
+Observed / expected events & & 0.89 & 1.06\\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\RaggedRight
+\noindent Models were fitted under site-grouped cross-validation; 95\% CIs
+are from 1,000 bootstrap resamples. Sex-neutral stages were assigned in the
+same proportions as GAP stages.
+
+\noindent\textit{Definition of abbreviations}: CI = confidence interval;
+GAP = Gender-Age-Physiology.
+\end{table}
+
+%% ============================================================================
+%% FIGURE LEGENDS
+%% ============================================================================
+\clearpage
+\noindent\textbf{FIGURE LEGENDS}
+
+\par\noindent\textbf{Figure 1.} Study population and design. Participants of
+the Pulmonary Fibrosis Foundation Patient Registry underwent automated
+five-compartment CT segmentation. A size-free CT signature was built from
+attenuation and texture features under site-grouped cross-validation. Male
+sex was the exposure, the CT signature the mediator and transplant-free
+survival the outcome.
+
+\par\noindent\textit{Alt text: Flow diagram from registry participants
+through automated five-compartment CT segmentation to a size-free CT
+signature, with a mediation diagram linking male sex, the CT signature and
+transplant-free survival.}
+
+\par\addvspace{\baselineskip}
+\noindent\textbf{Figure 2.} Sex and transplant-free survival.
+(\textit{A}) Kaplan-Meier curves by sex, with 95\% confidence intervals.
+(\textit{B}) Hazard ratio for men compared with women with sequential
+adjustment. Blue symbols show clinical adjustment; green symbols show further
+adjustment for the CT signature, alone and with lung and airway volumes.
+DLCO = diffusing capacity of the lung for carbon monoxide; FVC = forced vital
+capacity.
+
+\par\noindent\textit{Alt text: Kaplan-Meier curves showing shorter
+transplant-free survival in men than in women, beside a forest plot in which
+the hazard ratio for men moves toward 1 with clinical adjustment and reaches
+1 after adjustment for the CT signature.}
+
+\par\addvspace{\baselineskip}
+\noindent\textbf{Figure 3.} Causal mediation analysis. (\textit{A}) Total,
+natural direct and natural indirect effects of male sex on transplant-free
+survival time, as time ratios with 95\% confidence intervals, with the
+proportion mediated by the CT signature. (\textit{B}) Proportion of the male
+effect mediated by each compartment signature and by each named CT measure
+in multiple-mediator models.
+
+\par\noindent\textit{Alt text: Forest plot of total, direct and indirect
+effects of male sex as time ratios, beside a forest plot showing the
+proportion of the male effect mediated by each CT compartment and named
+measure.}
+
+\par\addvspace{\baselineskip}
+\noindent\textbf{Figure 4.} Survival at comparable CT disease burden and
+sex-neutral staging. (\textit{A}) Three-year transplant-free survival (95\%
+confidence interval) by sex within tertiles of the CT signature.
+(\textit{B}) C-index of GAP and of sex-neutral staging (GAP without its sex
+point plus the CT signature) in women and men. (\textit{C}) Proportion of
+women and men whose stage changed with sex-neutral staging compared with GAP.
+GAP = Gender-Age-Physiology.
+
+\par\noindent\textit{Alt text: Bars showing similar three-year survival in
+women and men within each CT signature tertile, C-index bars favoring
+sex-neutral staging over GAP in both sexes, and bars showing the proportion
+of women upstaged and men downstaged.}
+
+%% ============================================================================
+%% FIGURES (one per page; legends are given above, not in the image files)
+%% ============================================================================
+\nolinenumbers
+\newcommand{\figpage}[2]{%
+  \clearpage
+  \begin{center}
+  \includegraphics[width=\textwidth,height=0.85\textheight,
+    keepaspectratio]{#1}\par
+  \vspace{\baselineskip}
+  \textbf{Figure #2.}
+  \end{center}}
+
+\figpage{ManuscriptFigure1.png}{1}
+\figpage{ManuscriptFigure2.png}{2}
+\figpage{ManuscriptFigure3.png}{3}
+\figpage{ManuscriptFigure4.png}{4}
+
+\end{document}
